@@ -7,7 +7,7 @@ Use the left half of an external display on macOS. HalfScreen covers the right h
 Requires Swift and **Accessibility** access for Terminal. Set your monitor to **Extended Display**.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/RangaDoll/halfscreen/main/HalfScreen.command | swift -
+curl -fsSL https://raw.githubusercontent.com/RangaDoll/halfscreen/refs/heads/main/HalfScreen.command | swift -
 ```
 
 With one external display, HalfScreen starts automatically. With several, choose a number or press Return for the first. Built-in and mirrored displays are excluded.
