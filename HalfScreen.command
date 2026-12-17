@@ -1,8 +1,15 @@
 #!/usr/bin/swift
 import Cocoa
 
-let displayName = "Q27B3S2"
-let checkOnly = CommandLine.arguments.contains("--check")
+let args = CommandLine.arguments.dropFirst()
+let checkOnly = args.contains("--check")
+let selection = args.filter { $0 != "--check" }
+let listOnly = selection == ["--list"]
+guard listOnly || selection.isEmpty || (selection.count == 2 && selection[0] == "--display") else {
+    print("Usage: halfscreen --list | halfscreen [--display NUMBER] [--check]")
+    exit(2)
+}
+
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)
 
@@ -10,12 +17,39 @@ func displayID(_ screen: NSScreen) -> CGDirectDisplayID {
     (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as! NSNumber).uint32Value
 }
 
-guard let screen = NSScreen.screens.first(where: { $0.localizedName == displayName }),
-      CGDisplayIsBuiltin(displayID(screen)) == 0,
-      CGDisplayIsInMirrorSet(displayID(screen)) == 0 else {
-    print("Connect \(displayName) and set it to Extended Display in System Settings.")
+let screens = NSScreen.screens.filter {
+    let id = displayID($0)
+    return CGDisplayIsBuiltin(id) == 0 && CGDisplayIsInMirrorSet(id) == 0
+}
+guard !screens.isEmpty else {
+    print("No external displays available. Connect a monitor and set it to Extended Display.")
     exit(1)
 }
+
+var choice = selection.last ?? "1"
+if listOnly || (selection.isEmpty && screens.count > 1) {
+    for (index, screen) in screens.enumerated() {
+        let frame = CGDisplayBounds(displayID(screen))
+        print("\(index + 1). \(screen.localizedName)  \(Int(frame.width)) × \(Int(frame.height))")
+    }
+    if listOnly { exit(0) }
+
+    // With curl | swift -, standard input contained the script itself.
+    if CommandLine.arguments[0] == "-" && freopen("/dev/tty", "r", stdin) == nil {
+        print("Use --display NUMBER to select a display.")
+        exit(2)
+    }
+    print("Select a display [1]: ", terminator: "")
+    fflush(stdout)
+    guard let line = readLine() else { exit(2) }
+    choice = line.trimmingCharacters(in: .whitespaces)
+    if choice.isEmpty { choice = "1" }
+}
+guard let number = Int(choice), (1...screens.count).contains(number) else {
+    print("Invalid display number. Run with --list to see available displays.")
+    exit(2)
+}
+let screen = screens[number - 1]
 
 // Mouse and Accessibility coordinates start at the top left. AppKit uses the bottom left.
 let display = displayID(screen)
@@ -109,7 +143,7 @@ func fitWindows() {
     skipped = unchanged
 }
 
-print("HalfScreen · \(displayName) · Left half \(Int(left.width)) × \(Int(left.height))")
+print("HalfScreen · \(screen.localizedName) · Left half \(Int(left.width)) × \(Int(left.height))")
 let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: !checkOnly]
 guard AXIsProcessTrustedWithOptions(options as CFDictionary) else {
     print("Allow your terminal app in System Settings → Privacy & Security → Accessibility. Quit and reopen the app, then run HalfScreen again.")

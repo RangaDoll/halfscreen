@@ -1,14 +1,21 @@
 # HalfScreen
 
-Use the left half of an external display on macOS. HalfScreen blacks out the right half, fits regular windows on the left, and lets the pointer skip the gap.
+Use the left half of an external display on macOS. HalfScreen covers the right half in black, fits regular windows on the left, and lets the pointer skip the gap.
 
-## Usage
+## Quick start
 
-Set your monitor to **Extended Display**. If its name differs from `Q27B3S2`, edit `displayName` in [HalfScreen.command](HalfScreen.command). Grant Terminal **Accessibility** access in System Settings.
+Requires Swift and **Accessibility** access for Terminal. Set your monitor to **Extended Display**.
 
 ```sh
-./HalfScreen.command --check  # Preview window changes
-./HalfScreen.command          # Start
+curl -fsSL https://raw.githubusercontent.com/RangaDoll/halfscreen/main/HalfScreen.command | swift -
 ```
 
-Press **Control-C** to stop. Windows keep their new positions and sizes. Full-screen apps and the menu bar still use the entire display.
+With one external display, HalfScreen starts automatically. With several, choose a number or press Return for the first. Built-in and mirrored displays are excluded.
+
+| Option | Action |
+| --- | --- |
+| `--list` | List available displays |
+| `--display 2` | Select the second display |
+| `--check` | Preview window changes |
+
+Append options after `swift -`. Press **Control-C** to stop. Windows keep their new positions and sizes. Full-screen apps and the menu bar still use the entire display.
